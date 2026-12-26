@@ -3537,7 +3537,9 @@ private struct VideoScrubHoverPreview: View {
                 .foregroundStyle(.white)
                 .padding(.horizontal, 18)
                 .padding(.vertical, 8)
-                .background(.black.opacity(0.68), in: Capsule())
+                .videoControlSoftShadow()
+                .modifier(VideoControlCapsuleChrome())
+                .fixedSize()
         }
         .frame(width: size.width)
         .task(id: tile) {

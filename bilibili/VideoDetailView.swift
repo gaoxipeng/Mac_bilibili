@@ -2798,7 +2798,7 @@ private enum VideoScrubPreviewLayout {
         let ratio = aspectRatio.isFinite && aspectRatio > 0 ? aspectRatio : 16.0 / 9.0
         if ratio < 1 {
             let height = maxPortraitHeight
-            let width = max(72, height * ratio)
+            let width = height * ratio
             return CGSize(width: width, height: height)
         }
         let width = maxLandscapeWidth
@@ -2812,14 +2812,7 @@ private enum VideoScrubPreviewLayout {
             }
             return 16.0 / 9.0
         }
-        // Videoshot metadata often stays 160×90 even for portrait videos.
-        // Size the scrub card from the real playback aspect instead.
-        if playerAspectRatio < 1 {
-            return playerAspectRatio
-        }
-        if let videoShot, videoShot.tileWidth > 0, videoShot.tileHeight > 0 {
-            return CGFloat(videoShot.tileWidth) / CGFloat(videoShot.tileHeight)
-        }
+        // The sprite grid can stretch any video into fixed 160×90 tiles.
         return playerAspectRatio
     }
 }
@@ -3502,15 +3495,7 @@ private struct VideoScrubHoverPreview: View {
     }
 
     private var previewSize: CGSize {
-        let ratio: CGFloat
-        if aspectRatio < 1 {
-            ratio = aspectRatio
-        } else if let image, image.size.width > 0, image.size.height > 0 {
-            ratio = image.size.width / image.size.height
-        } else {
-            ratio = aspectRatio
-        }
-        return VideoScrubPreviewLayout.size(for: ratio)
+        VideoScrubPreviewLayout.size(for: aspectRatio)
     }
 
     var body: some View {
@@ -3522,7 +3507,8 @@ private struct VideoScrubHoverPreview: View {
                 if let image {
                     Image(nsImage: image)
                         .resizable()
-                        .aspectRatio(contentMode: .fill)
+                        // Portrait tiles can include side padding. Crop it without squeezing the image.
+                        .aspectRatio(aspectRatio < 1 ? nil : aspectRatio, contentMode: .fill)
                         .frame(width: size.width, height: size.height)
                         .clipped()
                 } else if tile != nil {
